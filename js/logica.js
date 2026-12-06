@@ -1,7 +1,7 @@
 /* Reglas del negocio, sin pantalla ni base de datos. Se prueban con Node (tests/). */
 (function (raiz) {
   /* Se ve en Más (Ajustes). Al publicar: subir este número junto con CACHE_NAME en sw.js. */
-  const VERSION = { numero: 20, fecha: '2026-12-05' };
+  const VERSION = { numero: 21, fecha: '2026-12-05' };
 
   const ESTADOS = [
     { id: 'recibido', nombre: 'Recibido', color: '#4da6ff' },

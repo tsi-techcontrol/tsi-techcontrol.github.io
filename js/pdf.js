@@ -260,5 +260,27 @@
     return { blob: doc.output('blob'), nombre: `Reporte-${d.mes}.pdf` };
   }
 
-  window.TSI.pdf = { generar, reporteMensual };
+  /* Etiqueta 70 x 45 mm con código QR que abre la orden. No lleva datos personales: solo número, equipo y fecha. */
+  function etiqueta(o, cliente, n, enlace) {
+    const { jsPDF } = window.jspdf;
+    const A = 70, B = 45;
+    const doc = new jsPDF({ unit: 'mm', format: [A, B], orientation: 'landscape' });
+    const m = window.TSI.qr.matriz(enlace), cant = m.length + 4, lado = 37, mod = lado / cant;
+    doc.setFillColor(255); doc.rect(0, 0, A, B, 'F');
+    doc.setFillColor(0);
+    m.forEach((f, r) => f.forEach((x, c) => { if (x) doc.rect(4 + (c + 2) * mod, 4 + (r + 2) * mod, mod + 0.02, mod + 0.02, 'F'); }));
+    const x0 = 4 + lado + 3;
+    doc.setTextColor(...PETROLEO); doc.setFont('helvetica', 'bold'); doc.setFontSize(12);
+    doc.text(limpio(o.numero), x0, 12);
+    doc.setFontSize(7.5); doc.setFont('helvetica', 'normal');
+    const equipo = [o.equipo.tipo, o.equipo.marca, o.equipo.modelo].filter(Boolean).join(' ');
+    doc.text(doc.splitTextToSize(limpio(equipo), A - x0 - 3).slice(0, 3), x0, 17);
+    doc.text('Ingreso ' + ui.fecha(o.ingreso.fecha), x0, 29);
+    doc.setFontSize(6.5); doc.setTextColor(...GRIS);
+    doc.text(doc.splitTextToSize(limpio(n.nombre), A - x0 - 3).slice(0, 2), x0, 35);
+    if (n.telefono) doc.text(limpio(n.telefono), x0, 41);
+    return { blob: doc.output('blob'), nombre: `Etiqueta-${o.numero}.pdf` };
+  }
+
+  window.TSI.pdf = { generar, reporteMensual, etiqueta };
 })();

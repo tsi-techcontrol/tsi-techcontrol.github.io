@@ -341,6 +341,25 @@
         cuerpo.innerHTML = `<div class="rejilla">${docs.map(([k, n, d, ok]) => `<section class="card"><h2>${n}</h2><p class="sub">${d}</p>
           ${ok ? `<div class="acciones"><button class="btn" data-doc="${k}" data-a="compartir">Compartir PDF</button>${escribir(k)}<button class="btn sec" data-doc="${k}" data-a="descargar">Descargar</button></div>`
             : `<p class="interno" style="margin-top:12px">${k === 'salida' ? 'Disponible al entregar el equipo.' : 'Primero agrega conceptos en "Costos y pagos".'}</p>`}</section>`).join('')}</div>`;
+        const enlaceQr = location.origin + location.pathname + '#/orden/' + o.id;
+        let qrSvg = '';
+        try { qrSvg = window.TSI.qr.svg(enlaceQr); } catch (e) { console.error(e); }
+        cuerpo.insertAdjacentHTML('beforeend', `<section class="card"><h2>Etiqueta con código QR</h2><div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+          <div style="width:130px;height:130px;border-radius:10px;overflow:hidden;flex:none">${qrSvg}</div>
+          <div style="flex:1;min-width:200px"><p class="sub">Pégala en el equipo: al escanearla con el celular se abre esta orden. No lleva datos del cliente, solo el número, el equipo y la fecha.</p>
+          <div class="acciones"><button class="btn" data-etq="compartir">Compartir etiqueta</button><button class="btn sec" data-etq="descargar">Descargar etiqueta</button></div></div></div></section>`);
+        al('[data-etq]', async (b) => {
+          b.disabled = true;
+          try {
+            const { blob, nombre } = window.TSI.pdf.etiqueta(o, cliente, negocio, enlaceQr);
+            const archivo = new File([blob], nombre, { type: 'application/pdf' });
+            if (b.dataset.etq === 'compartir' && navigator.canShare && navigator.canShare({ files: [archivo] })) await navigator.share({ files: [archivo], title: nombre });
+            else { ui.descargar(blob, nombre); ui.aviso('Etiqueta descargada (70 x 45 mm)'); }
+          } catch (e) {
+            if (e.name !== 'AbortError') { console.error(e); ui.aviso('No se pudo crear la etiqueta: ' + e.message, true); }
+          }
+          b.disabled = false;
+        });
         al('[data-doc]', async (b) => {
           b.disabled = true;
           try {
