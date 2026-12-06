@@ -20,10 +20,13 @@
   raiz.innerHTML = `<div class="marca-form"><img src="img/icon-192.png" alt=""><div><h1>Solicitud de servicio</h1><div class="sub">${esc(taller)}</div></div></div>
     <form id="f" novalidate autocomplete="off">
       <section class="card"><h2>Tus datos</h2><p class="sub" style="margin-bottom:12px">Así no tenemos que preguntarte todo de nuevo. Toma un minuto.</p><div class="rejilla">
-        ${campo('Nombre completo o empresa *', 'nombre', 'required autocomplete="name"', 'ancho')}
+        ${campo('Fecha', 'fecha', 'readonly')}${campo('Hora', 'hora', 'readonly')}
+        ${campo('Nombre completo o empresa (cliente) *', 'nombre', 'required autocomplete="name"', 'ancho')}
+        ${campo('Cédula / NIT *', 'documento', 'required inputmode="numeric"')}
         ${campo('Celular / WhatsApp *', 'telefono', 'required inputmode="tel" autocomplete="tel"')}
-        ${campo('Cédula / NIT', 'documento', 'inputmode="numeric"')}
-        ${campo('Correo', 'correo', 'type="email" autocomplete="email"', 'ancho')}</div></section>
+        ${campo('Dirección *', 'direccion', 'required autocomplete="street-address"', 'ancho')}
+        ${campo('Barrio *', 'barrio', 'required')}
+        ${campo('Correo', 'correo', 'type="email" autocomplete="email"')}</div></section>
       <section class="card"><h2>Tu equipo</h2><div class="rejilla">
         ${selector('¿Qué necesitas? *', 'necesita', NECESITA, 'ancho')}
         ${selector('Tipo de equipo *', 'tipo', TIPOS)}
@@ -44,6 +47,13 @@
     </form>`;
 
   const f = raiz.querySelector('#f');
+  /* Fecha y hora de quien llena el formulario (la del propio celular), al abrir y al enviar. */
+  const ponerFechaHora = () => {
+    const a = new Date(), p = (n) => String(n).padStart(2, '0');
+    f.elements.fecha.value = `${a.getFullYear()}-${p(a.getMonth() + 1)}-${p(a.getDate())}`;
+    f.elements.hora.value = `${p(a.getHours())}:${p(a.getMinutes())}`;
+  };
+  ponerFechaHora();
   const pintarFallas = () => { raiz.querySelector('#fallas').innerHTML = marcas('falla', catalogo.para(f.elements.tipo.value).fallas); };
   pintarFallas();
   f.elements.tipo.onchange = pintarFallas;
@@ -54,9 +64,13 @@
     const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : '');
     const falta = (el, msg) => { el.focus(); el.reportValidity && (el.setCustomValidity(msg), el.reportValidity(), el.setCustomValidity('')); };
     if (!v('nombre')) return falta(f.elements.nombre, 'Escribe tu nombre');
+    if (!v('documento')) return falta(f.elements.documento, 'Escribe tu cédula o NIT');
     if (v('telefono').replace(/\D/g, '').length < 7) return falta(f.elements.telefono, 'Escribe tu celular');
+    if (!v('direccion')) return falta(f.elements.direccion, 'Escribe tu dirección');
+    if (!v('barrio')) return falta(f.elements.barrio, 'Escribe tu barrio');
+    ponerFechaHora();
     if (!f.querySelector('#acepto').checked) return alert('Marca la autorización de datos para continuar.');
-    const texto = logica.armarSolicitud({ nombre: v('nombre'), telefono: v('telefono'), documento: v('documento'), correo: v('correo'), necesita: v('necesita'), tipo: v('tipo'), marca: v('marca'), modelo: v('modelo'),
+    const texto = logica.armarSolicitud({ fecha: v('fecha'), hora: v('hora'), nombre: v('nombre'), telefono: v('telefono'), documento: v('documento'), direccion: v('direccion'), barrio: v('barrio'), correo: v('correo'), necesita: v('necesita'), tipo: v('tipo'), marca: v('marca'), modelo: v('modelo'),
       falla: leer('falla'), detalle: v('detalle'), enciende: v('enciende'), trae: leer('trae'), respaldo: v('respaldo'), cuando: v('cuando') }, taller);
     raiz.querySelector('#texto').value = texto;
     raiz.querySelector('#salida').classList.remove('oculto');

@@ -1,6 +1,6 @@
 /* Modo sin conexión. Primero intenta la red (para recibir cambios); sin red usa la copia.
    Al cambiar la lista de archivos, subir CACHE_NAME. */
-const CACHE_NAME = 'tsi-techcontrol-v22';
+const CACHE_NAME = 'tsi-techcontrol-v23';
 const ASSETS = [
   './', 'index.html', 'manifest.json', 'css/estilos.css', 'css/futuro.css',
   'js/logica.js', 'js/catalogo.js', 'js/excel.js', 'js/qr.js', 'js/solicitudes.js', 'js/cifrado.js', 'js/db.js', 'js/datos.js', 'js/respaldo.js', 'js/ui.js', 'js/pdf.js', 'js/app.js',

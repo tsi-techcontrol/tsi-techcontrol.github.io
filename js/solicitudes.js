@@ -58,7 +58,7 @@
     const conocido = clientes.find((c) => digitos(c.telefono) && digitos(c.telefono) === digitos(r.telefono));
     if (conocido) form.elements.clienteId.value = conocido.id; else form.elements.clienteId.value = '';
     if (form.elements.clienteId.onchange) form.elements.clienteId.onchange();
-    if (!conocido) { poner('nombre', r.nombre); poner('documento', r.documento); poner('telefono', r.telefono); poner('correo', r.correo); }
+    if (!conocido) { poner('nombre', r.nombre); poner('documento', r.documento); poner('telefono', r.telefono); poner('correo', r.correo); poner('direccion', [r.direccion, r.barrio && 'Barrio ' + r.barrio].filter(Boolean).join(', ')); }
     const tipo = form.elements.tipo;
     tipo.value = [...tipo.options].some((o) => o.value === r.tipo) ? r.tipo : 'Otro';
     if (tipo.onchange) tipo.onchange();
@@ -74,9 +74,9 @@
 
   /* Datos para una consulta nueva. */
   const comoConsulta = (r) => ({
-    nombre: r.nombre, telefono: r.telefono, canal: 'WhatsApp',
+    nombre: r.nombre, telefono: r.telefono, canal: 'WhatsApp', fecha: /^\d{4}-\d{2}-\d{2}$/.test(r.fecha || '') ? r.fecha : undefined,
     asunto: [r.necesita, [r.tipo, r.marca, r.modelo].filter(Boolean).join(' '), r.falla].filter(Boolean).join(' · '),
-    nota: [r.detalle, r.cuando && 'Disponibilidad: ' + r.cuando, r.enciende && 'Enciende: ' + r.enciende, r.trae && 'Trae: ' + r.trae].filter(Boolean).join(' | ')
+    nota: [r.detalle, r.hora && 'Hora: ' + r.hora, r.documento && 'Documento: ' + r.documento, [r.direccion, r.barrio].filter(Boolean).join(', barrio ') && 'Dirección: ' + [r.direccion, r.barrio].filter(Boolean).join(', barrio '), r.cuando && 'Disponibilidad: ' + r.cuando, r.enciende && 'Enciende: ' + r.enciende, r.trae && 'Trae: ' + r.trae].filter(Boolean).join(' | ')
   });
 
   window.TSI.solicitudes = { enlace, enviar, pegar, llenarRecepcion, comoConsulta };

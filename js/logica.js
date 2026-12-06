@@ -1,7 +1,7 @@
 /* Reglas del negocio, sin pantalla ni base de datos. Se prueban con Node (tests/). */
 (function (raiz) {
   /* Se ve en Más (Ajustes). Al publicar: subir este número junto con CACHE_NAME en sw.js. */
-  const VERSION = { numero: 22, fecha: '2026-12-05' };
+  const VERSION = { numero: 23, fecha: '2026-12-05' };
 
   const ESTADOS = [
     { id: 'recibido', nombre: 'Recibido', color: '#4da6ff' },
@@ -149,7 +149,7 @@
   }
 
   /* ===== Formulario del cliente: el cliente lo llena y lo envía por WhatsApp; el taller lo pega y se llenan los datos ===== */
-  const CAMPOS_SOLICITUD = [['nombre', 'Nombre'], ['telefono', 'Celular'], ['documento', 'Documento'], ['correo', 'Correo'], ['necesita', 'Necesita'], ['tipo', 'Equipo'], ['marca', 'Marca'], ['modelo', 'Modelo'],
+  const CAMPOS_SOLICITUD = [['fecha', 'Fecha'], ['hora', 'Hora'], ['nombre', 'Nombre'], ['documento', 'Documento'], ['telefono', 'Celular'], ['direccion', 'Dirección'], ['barrio', 'Barrio'], ['correo', 'Correo'], ['necesita', 'Necesita'], ['tipo', 'Equipo'], ['marca', 'Marca'], ['modelo', 'Modelo'],
     ['falla', 'Falla'], ['detalle', 'Detalle'], ['enciende', 'Enciende'], ['trae', 'Trae'], ['respaldo', 'Información importante'], ['cuando', 'Disponibilidad']];
   const sinTildes = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   function armarSolicitud(d, taller = '') {
