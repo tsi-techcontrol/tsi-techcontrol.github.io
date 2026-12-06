@@ -23,6 +23,7 @@
     /* Se monta de una vez para que las vistas puedan medir su ancho. */
     main.replaceChildren(caja);
     try {
+      await window.TSI.datos.cargarOpciones().catch(() => {});
       await vistas[vista](caja, ...args);
     } catch (e) {
       console.error(e);

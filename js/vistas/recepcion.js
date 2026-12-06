@@ -13,6 +13,7 @@
     raiz.innerHTML = `
       <div class="cabecera"><div><h1>Recibir equipo</h1><div class="sub" id="titulo-paso"></div></div></div>
       <div class="pasos">${PASOS.map(() => '<span></span>').join('')}</div>
+      <div class="nota"><span>¿Tu cliente aún no te da sus datos? Mándale el formulario, o pega aquí lo que te envió y se llena solo.</span><span class="acciones" style="margin:0"><button type="button" class="btn mini sec" id="form-enviar">Enviar formulario</button><button type="button" class="btn mini" id="form-pegar">Pegar solicitud</button></span></div>
       <form novalidate autocomplete="off">
         <section class="card" data-paso="0"><h2>¿Quién trae el equipo?</h2><div class="rejilla">
           ${selector('Cliente registrado', 'clienteId', [['', '➕ Cliente nuevo'], ...clientes.map((c) => [c.id, c.nombre + (c.telefono ? ' · ' + c.telefono : '')])], clienteId || '', 'ancho')}
@@ -38,8 +39,8 @@
         <section class="card oculto" data-paso="2"><h2>¿Cómo llega?</h2><div class="rejilla">
           ${selector('¿Enciende?', 'enciende', ['Sí', 'No', 'No se pudo probar'], 'Sí')}
           ${selector('¿Hay que respaldar información?', 'respaldoInfo', ['No requiere', 'Sí, el cliente lo solicita', 'El cliente ya tiene respaldo'], 'No requiere')}
-          <div class="ancho"><label>Estado físico observado</label>${casillas('estadoFisico', datos.ESTADO_FISICO)}</div>
-          <div class="ancho"><label>Accesorios que entrega</label>${casillas('accesorios', datos.ACCESORIOS)}</div>
+          <div class="ancho"><label>Estado físico observado</label>${casillas('estadoFisico', window.TSI.catalogo.con('estadoFisico', datos.ESTADO_FISICO), [], { clave: 'estadoFisico' })}</div>
+          <div class="ancho"><label>Accesorios que entrega</label>${casillas('accesorios', window.TSI.catalogo.con('accesorios', datos.ACCESORIOS), [], { clave: 'accesorios' })}</div>
           ${area('Observaciones del estado de ingreso', 'observaciones', '', 'placeholder="Detalle de golpes, rayones, piezas faltantes…"')}
           <div class="ancho"><label>Evidencias fotográficas de cómo se recibe</label><div id="evidencias"></div></div>
         </div></section>
@@ -59,6 +60,11 @@
 
     const form = raiz.querySelector('form');
     const secciones = [...form.querySelectorAll('[data-paso]')];
+    raiz.querySelector('#form-enviar').onclick = () => window.TSI.solicitudes.enviar(negocio);
+    raiz.querySelector('#form-pegar').onclick = () => window.TSI.solicitudes.pegar((r) => {
+      const { conocido } = window.TSI.solicitudes.llenarRecepcion(form, r, clientes);
+      ui.aviso(conocido ? `Datos cargados. Es cliente registrado: ${conocido.nombre}.` : 'Datos cargados: revisa cada paso antes de registrar.');
+    });
     const sel = form.elements.clienteId;
     const alternarCliente = () => raiz.querySelector('#nuevo').classList.toggle('oculto', !!sel.value);
     sel.onchange = alternarCliente;
@@ -71,7 +77,7 @@
     });
     const firma = ui.activarFirma(raiz, 'firma-ingreso');
     /* Las fallas más comunes cambian según el tipo de equipo. */
-    const pintarFallas = () => { raiz.querySelector('#fallas').innerHTML = ui.casillas('fallaSel', window.TSI.catalogo.para(form.elements.tipo.value).fallas); };
+    const pintarFallas = () => { raiz.querySelector('#fallas').innerHTML = ui.casillas('fallaSel', window.TSI.catalogo.para(form.elements.tipo.value).fallas, [], { clave: 'fallas', grupo: window.TSI.catalogo.grupoDe(form.elements.tipo.value) }); };
     form.elements.tipo.onchange = pintarFallas;
     pintarFallas();
 

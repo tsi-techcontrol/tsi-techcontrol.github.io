@@ -86,8 +86,8 @@
             ${campo('Entrega estimada', 'fechaPromesa', o.ingreso.fechaPromesa, 'type="date"')}${campo('Técnico', 'tecnico', o.tecnico)}
             ${selector('¿Enciende?', 'enciende', ['Sí', 'No', 'No se pudo probar'], o.ingreso.enciende)}
             ${selector('Respaldo de información', 'respaldoInfo', ['No requiere', 'Sí, el cliente lo solicita', 'El cliente ya tiene respaldo'], o.ingreso.respaldoInfo)}
-            <div class="ancho"><label>Estado físico observado</label>${casillas('estadoFisico', datos.ESTADO_FISICO, o.ingreso.estadoFisico)}</div>
-            <div class="ancho"><label>Accesorios que entregó</label>${casillas('accesorios', datos.ACCESORIOS, o.ingreso.accesorios)}</div>
+            <div class="ancho"><label>Estado físico observado</label>${casillas('estadoFisico', window.TSI.catalogo.con('estadoFisico', datos.ESTADO_FISICO), o.ingreso.estadoFisico, { clave: 'estadoFisico' })}</div>
+            <div class="ancho"><label>Accesorios que entregó</label>${casillas('accesorios', window.TSI.catalogo.con('accesorios', datos.ACCESORIOS), o.ingreso.accesorios, { clave: 'accesorios' })}</div>
             ${area('Falla / solicitud *', 'falla', o.ingreso.falla, 'required')}${area('Observaciones de ingreso', 'observaciones', o.ingreso.observaciones)}</div>
             <p class="interno" style="margin-top:8px">Los datos del cliente se cambian en su ficha; los pagos, en Costos y pagos; las fotos, en Evidencias.</p>`,
           alGuardar: async (v) => {
@@ -102,16 +102,16 @@
 
       async diagnostico() {
         const d = o.diagnostico || {};
-        const cat = window.TSI.catalogo.para(o.equipo.tipo);
+        const cat = window.TSI.catalogo.para(o.equipo.tipo), grupoEq = window.TSI.catalogo.grupoDe(o.equipo.tipo);
         /* Diagnósticos hechos antes de las listas: su texto completo pasa al campo "otros". */
         const antiguo = (campoTexto, sel) => (d[sel] ? undefined : d[campoTexto]);
         let fotos = [];
         cuerpo.innerHTML = `<form class="card"><h2>Diagnóstico técnico <span class="sub">${esc(o.equipo.tipo || '')} · marca lo que aplique</span></h2><div class="rejilla">
-          <div class="ancho"><label>Qué se encontró *</label>${casillas('hallazgosSel', cat.hallazgos, d.hallazgosSel || [])}</div>
+          <div class="ancho"><label>Qué se encontró *</label>${casillas('hallazgosSel', cat.hallazgos, d.hallazgosSel || [], { clave: 'hallazgos', grupo: grupoEq })}</div>
           ${area('Otros hallazgos o pruebas (opcional)', 'hallazgosExtra', d.hallazgosExtra !== undefined ? d.hallazgosExtra : antiguo('hallazgos', 'hallazgosSel'), 'rows="2"')}
           ${selector('Causa más probable', 'causaSel', [['', '— Elegir —'], ...cat.causas], d.causaSel || '', 'ancho')}
           ${area('Otra causa o detalle (opcional)', 'causaExtra', d.causaExtra !== undefined ? d.causaExtra : antiguo('causa', 'causaSel'), 'rows="2"')}
-          <div class="ancho"><label>Solución recomendada</label>${casillas('recomSel', cat.soluciones, d.recomSel || [])}</div>
+          <div class="ancho"><label>Solución recomendada</label>${casillas('recomSel', cat.soluciones, d.recomSel || [], { clave: 'soluciones', grupo: grupoEq })}</div>
           ${area('Otra recomendación (opcional)', 'recomExtra', d.recomExtra !== undefined ? d.recomExtra : antiguo('recomendacion', 'recomSel'), 'rows="2"')}</div>
           ${d.fecha ? `<p class="interno" style="margin-top:10px">Último registro: ${fechaHora(d.fecha)}</p>` : ''}
           <div class="acciones"><button class="btn">Guardar diagnóstico</button></div></form>
@@ -139,8 +139,8 @@
       },
 
       trabajo() {
-        const cat = window.TSI.catalogo.para(o.equipo.tipo);
-        cuerpo.innerHTML = `<form class="card"><h2>Bitácora de trabajo</h2><label>¿Qué se hizo? Marca lo que aplique</label>${casillas('hecho', cat.trabajos)}
+        const cat = window.TSI.catalogo.para(o.equipo.tipo), grupoEq = window.TSI.catalogo.grupoDe(o.equipo.tipo);
+        cuerpo.innerHTML = `<form class="card"><h2>Bitácora de trabajo</h2><label>¿Qué se hizo? Marca lo que aplique</label>${casillas('hecho', cat.trabajos, [], { clave: 'trabajos', grupo: grupoEq })}
           ${area('Otro trabajo o detalle (opcional)', 'texto', '', 'rows="2"')}
           <div class="acciones"><button class="btn">Agregar a la bitácora</button></div></form>
           <section class="card"><ul class="linea">${[...o.bitacora].reverse().map((b) => `<li><div class="sub">${fechaHora(b.fecha)} · ${esc(b.tecnico || '')} <button class="btn peligro mini" data-q="${esc(b.id)}">Quitar</button></div><p>${esc(b.texto)}</p></li>`).join('') || '<li><p class="sub">Aún no hay anotaciones.</p></li>'}</ul></section>`;
@@ -401,7 +401,7 @@
           ${selector('Resultado', 'resultado', [['entregado', 'Reparado / servicio terminado'], ['devuelto', 'Devuelto sin reparar']], o.cotizacion.estado === 'rechazada' ? 'devuelto' : 'entregado')}
           ${campo('Garantía (días)', 'garantiaDias', negocio.garantiaDias, 'type="number" min="0" step="1"')}
           ${area('Trabajo realizado *', 'trabajo', trabajoSugerido, 'required rows="5"')}
-          <div class="ancho"><label>Pruebas verificadas con el cliente</label>${casillas('pruebas', datos.PRUEBAS)}</div>
+          <div class="ancho"><label>Pruebas verificadas con el cliente</label>${casillas('pruebas', window.TSI.catalogo.con('pruebas', datos.PRUEBAS), [], { clave: 'pruebas' })}</div>
           ${area('Observaciones y recomendaciones', 'observaciones')}
           <div class="ancho"><label>Evidencias de cómo se entrega</label><div id="ev"></div></div>
           ${campo('Nombre de quien recibe *', 'recibe', cliente.nombre, 'required')}

@@ -65,15 +65,23 @@
   function para(tipo) {
     const g = GRUPOS[DE_TIPO[tipo]] || {};
     const r = {};
-    for (const k of Object.keys(GENERAL)) r[k] = [...new Set([...(g[k] || []), ...GENERAL[k]])];
+    for (const k of Object.keys(GENERAL)) r[k] = [...new Set([...(g[k] || []), ...GENERAL[k], ...propiasDe(k, grupoDe(tipo))])];
     return r;
   }
+
+  /* Opciones que agregó el técnico (se cargan desde los datos): de la lista "clave", para ese grupo de equipos o para todos. */
+  const catalogoPropio = { propias: [] };
+  const propiasDe = (clave, grupo = '') => catalogoPropio.propias.filter((p) => !p.borrado && p.lista === clave && (!p.para || p.para === grupo)).map((p) => p.nombre);
+  /* Listas que no dependen del equipo (estado físico, accesorios, pruebas): base + propias. */
+  const con = (clave, base) => [...new Set([...base, ...propiasDe(clave)])];
+  const LISTAS = { fallas: 'Falla que reporta el cliente', hallazgos: 'Qué se encontró', causas: 'Causa probable', soluciones: 'Solución recomendada', trabajos: 'Trabajo realizado', estadoFisico: 'Estado físico al recibir', accesorios: 'Accesorios que entrega', pruebas: 'Pruebas al entregar' };
+  const LISTAS_GLOBALES = ['estadoFisico', 'accesorios', 'pruebas'];
 
   /* Une lo marcado con lo escrito a mano en un solo texto, para mostrarlo y enviarlo al cliente. */
   const componer = (marcadas = [], extra = '', separador = '; ') =>
     [...marcadas, String(extra || '').trim()].filter(Boolean).join(separador);
 
-  const api = { para, componer, grupoDe, GRUPO_NOMBRES, TIPOS: Object.keys(DE_TIPO) };
+  const api = { get propias() { return catalogoPropio.propias; }, set propias(v) { catalogoPropio.propias = v || []; }, con, propiasDe, LISTAS, LISTAS_GLOBALES, para, componer, grupoDe, GRUPO_NOMBRES, TIPOS: Object.keys(DE_TIPO) };
   raiz.TSI = raiz.TSI || {};
   raiz.TSI.catalogo = api;
   if (typeof module !== 'undefined') module.exports = api;

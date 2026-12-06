@@ -141,8 +141,29 @@
       const [v, t] = Array.isArray(o) ? o : [o, o];
       return `<option value="${esc(v)}" ${v === valor ? 'selected' : ''}>${esc(t)}</option>`;
     }).join('')}</select></div>`;
-  const casillas = (nombre, opciones, marcadas = []) =>
-    `<div class="marcas">${opciones.map((o) => `<label><input type="checkbox" name="${nombre}[]" value="${esc(o)}" ${marcadas.includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}</div>`;
+  /* lista = { clave, grupo }: agrega el botón "+ Opción", para que el técnico guarde opciones propias. */
+  const casillas = (nombre, opciones, marcadas = [], lista = null) =>
+    `<div class="marcas">${opciones.map((o) => `<label><input type="checkbox" name="${nombre}[]" value="${esc(o)}" ${marcadas.includes(o) ? 'checked' : ''}>${esc(o)}</label>`).join('')}${lista ? `<button type="button" class="btn mini sec" data-nueva-opcion="${esc(lista.clave)}" data-grupo="${esc(lista.grupo || '')}" data-nombre="${esc(nombre)}">+ Opción</button>` : ''}</div>`;
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest && ev.target.closest('[data-nueva-opcion]');
+    if (!b) return;
+    const { nuevaOpcion: clave, grupo, nombre } = b.dataset;
+    ventana({
+      titulo: 'Nueva opción para la lista', boton: 'Guardar y marcar',
+      cuerpo: `<p class="sub">Se guarda para siempre en "${esc(window.TSI.catalogo.LISTAS[clave] || '')}" y queda marcada aquí.</p><div class="rejilla">${campo('Opción *', 'texto', '', 'required maxlength="80"', 'ancho')}</div>`,
+      alGuardar: async (v) => {
+        const texto = String(v.texto || '').trim();
+        if (!texto) return false;
+        const existentes = window.TSI.catalogo.propias.filter((p) => p.lista === clave && String(p.nombre).toLowerCase() === texto.toLowerCase());
+        if (!existentes.length) await window.TSI.datos.guardarOpcion({ nombre: texto, lista: clave, para: window.TSI.catalogo.LISTAS_GLOBALES.includes(clave) ? '' : grupo });
+        await window.TSI.datos.cargarOpciones();
+        const marca = [...b.parentElement.querySelectorAll('input')].find((i) => i.value.toLowerCase() === texto.toLowerCase());
+        if (marca) marca.checked = true;
+        else b.insertAdjacentHTML('beforebegin', `<label><input type="checkbox" name="${esc(nombre)}[]" value="${esc(texto)}" checked>${esc(texto)}</label>`);
+        aviso('Opción guardada');
+      }
+    });
+  });
 
   /* ===== Fotos ===== */
   async function comprimir(archivo) {

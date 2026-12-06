@@ -64,7 +64,7 @@
   const ordenes = async () => vivos(await db.todos('ordenes')).sort((a, b) => b.creado.localeCompare(a.creado));
   /* Las consultas se guardan junto a los clientes (así viajan en la sincronización y el respaldo sin cambiar su formato),
      marcadas con tipo "consulta"; no aparecen en la lista de clientes. */
-  const esRegistro = (c) => ['consulta', 'gasto', 'repuesto', 'compra', 'servicio'].includes(c.tipo);
+  const esRegistro = (c) => ['consulta', 'gasto', 'repuesto', 'compra', 'servicio', 'opcion'].includes(c.tipo);
   const porFecha = (a, b) => String(b.fecha).localeCompare(String(a.fecha)) || String(b.creado).localeCompare(String(a.creado));
   const clientes = async () => vivos(await db.todos('clientes')).filter((c) => !esRegistro(c)).sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
   const consultas = async () => vivos(await db.todos('clientes')).filter((c) => c.tipo === 'consulta').sort(porFecha);
@@ -106,6 +106,10 @@
     return n;
   }
   const guardarGasto = (g) => guardarCliente(Object.assign(g, { tipo: 'gasto', nombre: g.concepto || 'Gasto' }));
+  /* Opciones propias de las listas de selección: "lista" dice cuál (fallas, hallazgos...) y "para" el grupo de equipos ("" = todos). */
+  const opciones = async () => vivos(await db.todos('clientes')).filter((c) => c.tipo === 'opcion').sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+  const guardarOpcion = (o) => guardarCliente(Object.assign(o, { tipo: 'opcion' }));
+  async function cargarOpciones() { window.TSI.catalogo.propias = await opciones(); return window.TSI.catalogo.propias; }
   const orden = (i) => db.uno('ordenes', i);
   const cliente = (i) => db.uno('clientes', i);
 
@@ -171,6 +175,6 @@
   window.TSI.datos = {
     id, ahora, TIPOS, ACCESORIOS, ESTADO_FISICO, PRUEBAS, METODOS, TIPOS_ITEM,
     local, guardarLocal, negocio, guardarNegocio, ordenes, clientes, orden, cliente,
-    servicios, guardarServicio, cargarServiciosSugeridos, inventario, guardarRepuesto, guardarCompra, consultas, guardarConsulta, gastos, guardarGasto, CATEGORIAS_GASTO, guardarCliente, guardarOrden, crearOrden, cambiarEstado, quitar, borrarOrden, guardarFoto, borrarFoto, fotosDe: db.fotosDe
+    opciones, guardarOpcion, cargarOpciones, servicios, guardarServicio, cargarServiciosSugeridos, inventario, guardarRepuesto, guardarCompra, consultas, guardarConsulta, gastos, guardarGasto, CATEGORIAS_GASTO, guardarCliente, guardarOrden, crearOrden, cambiarEstado, quitar, borrarOrden, guardarFoto, borrarFoto, fotosDe: db.fotosDe
   };
 })();

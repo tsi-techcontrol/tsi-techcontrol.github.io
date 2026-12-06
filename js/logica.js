@@ -1,7 +1,7 @@
 /* Reglas del negocio, sin pantalla ni base de datos. Se prueban con Node (tests/). */
 (function (raiz) {
   /* Se ve en Más (Ajustes). Al publicar: subir este número junto con CACHE_NAME en sw.js. */
-  const VERSION = { numero: 21, fecha: '2026-12-05' };
+  const VERSION = { numero: 22, fecha: '2026-12-05' };
 
   const ESTADOS = [
     { id: 'recibido', nombre: 'Recibido', color: '#4da6ff' },
@@ -146,6 +146,30 @@
       return `${saludo} La garantía de tu ${equipo} (orden ${o.numero}) ${cuando}. Si notas algo raro con el equipo, escríbenos y lo revisamos antes de que termine.`;
     }
     return `${saludo} Ya va siendo hora del mantenimiento preventivo de tu ${equipo} (orden ${o.numero}): limpieza y revisión para que siga funcionando bien. ¿Te agendamos una cita?`;
+  }
+
+  /* ===== Formulario del cliente: el cliente lo llena y lo envía por WhatsApp; el taller lo pega y se llenan los datos ===== */
+  const CAMPOS_SOLICITUD = [['nombre', 'Nombre'], ['telefono', 'Celular'], ['documento', 'Documento'], ['correo', 'Correo'], ['necesita', 'Necesita'], ['tipo', 'Equipo'], ['marca', 'Marca'], ['modelo', 'Modelo'],
+    ['falla', 'Falla'], ['detalle', 'Detalle'], ['enciende', 'Enciende'], ['trae', 'Trae'], ['respaldo', 'Información importante'], ['cuando', 'Disponibilidad']];
+  const sinTildes = (s) => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  function armarSolicitud(d, taller = '') {
+    const limpio = (v) => String(v == null ? '' : v).replace(/\s*\n+\s*/g, ' ').trim();
+    return [`SOLICITUD DE SERVICIO${taller ? ' - ' + taller : ''}`,
+      ...CAMPOS_SOLICITUD.filter(([k]) => limpio(d[k])).map(([k, etiqueta]) => `${etiqueta}: ${limpio(d[k])}`),
+      '', 'Autorizo el uso de mis datos solo para gestionar este servicio (Ley 1581 de 2012).'].join('\n');
+  }
+  /* Devuelve los campos que reconoce, o null si el texto no parece una solicitud. */
+  function leerSolicitud(texto) {
+    const porEtiqueta = new Map(CAMPOS_SOLICITUD.map(([k, e]) => [sinTildes(e), k]));
+    const r = {};
+    for (const linea of String(texto || '').split(/\r?\n/)) {
+      const i = linea.indexOf(':');
+      if (i < 1) continue;
+      const clave = porEtiqueta.get(sinTildes(linea.slice(0, i)).replace(/^[*_\s-]+|[*_\s]+$/g, ''));
+      const valor = linea.slice(i + 1).replace(/[*_]/g, '').trim();
+      if (clave && valor && !r[clave]) r[clave] = valor;
+    }
+    return r.nombre && Object.keys(r).length >= 3 ? r : null;
   }
 
   /* Mes local "AAAA-MM" de una fecha ISO. */
@@ -330,7 +354,7 @@
     });
   }
 
-  const api = { garantias, mensajeRecordatorio, sumaDias, sumaMeses, existencias, resumenGastos, ESTADOS_CONSULTA, resumenConsultas, VERSION, mensajeCliente, ESTADOS, CERRADOS, estadoInfo, estaAbierta, totales, mesDe, mesesHasta, estadisticaMes, siguienteNumero, unirOrden, unirColeccion, masNuevo, comparable, numerosRepetidos };
+  const api = { armarSolicitud, leerSolicitud, CAMPOS_SOLICITUD, garantias, mensajeRecordatorio, sumaDias, sumaMeses, existencias, resumenGastos, ESTADOS_CONSULTA, resumenConsultas, VERSION, mensajeCliente, ESTADOS, CERRADOS, estadoInfo, estaAbierta, totales, mesDe, mesesHasta, estadisticaMes, siguienteNumero, unirOrden, unirColeccion, masNuevo, comparable, numerosRepetidos };
   raiz.TSI = raiz.TSI || {};
   raiz.TSI.logica = api;
   if (typeof module !== 'undefined') module.exports = api;

@@ -50,6 +50,7 @@
     const delMes = lista.filter((c) => logica.mesDe(c.fecha) === mes);
     raiz.innerHTML = `<div class="cabecera"><div><h1>Consultas</h1><div class="sub">${ui.nombreMes(mes)} · clientes que preguntaron y en qué terminó</div></div>
         <div class="acciones" style="margin:0"><div><label for="mes">Mes</label><input type="month" id="mes" value="${mes}"></div><button class="btn" id="nueva">Consulta nueva</button></div></div>
+      <div class="nota"><span>¿Un cliente te escribe? Mándale el formulario para que llene sus datos, o pega aquí lo que te envió.</span><span class="acciones" style="margin:0"><button class="btn mini sec" id="form-enviar">Enviar formulario</button><button class="btn mini" id="form-pegar">Pegar solicitud</button></span></div>
       <div class="kpis">
         <div class="kpi"><small>Te contactaron</small><strong>${r.contactos}</strong><em>consultas del mes</em></div>
         <div class="kpi"><small>Se concretaron</small><strong>${r.concretadas}</strong><em>${r.valorConcretado ? pesos(r.valorConcretado) + ' cotizado' : 'trabajos hechos'}</em></div>
@@ -77,6 +78,8 @@
       await datos.guardarConsulta(c);
       window.TSI.app.pintar(true);
     };
+    raiz.querySelector('#form-enviar').onclick = () => window.TSI.solicitudes.enviar(negocio);
+    raiz.querySelector('#form-pegar').onclick = () => window.TSI.solicitudes.pegar((r) => formConsulta(window.TSI.solicitudes.comoConsulta(r), () => window.TSI.app.pintar(true)));
     raiz.querySelector('#ver').onchange = pintar;
     raiz.querySelector('#mes').onchange = (ev) => { if (ev.target.value) location.replace('#/consultas/' + ev.target.value); };
     raiz.querySelector('#nueva').onclick = () => formConsulta({}, () => window.TSI.app.pintar(true));
@@ -202,6 +205,44 @@
         <p class="interno" style="margin-top:8px">Si lo dejas sin precio, la app te lo pedirá al agregarlo a una orden. El costo es privado.</p>`,
       alGuardar: async (v) => { await datos.guardarServicio(Object.assign(x, v)); ui.aviso('Servicio guardado'); alListo(); }
     });
+  };
+
+  vistas.opciones = async (raiz) => {
+    const cat = window.TSI.catalogo;
+    const lista = await datos.opciones();
+    const grupos = Object.entries(cat.GRUPO_NOMBRES);
+    const nombreGrupo = (p) => (p ? cat.GRUPO_NOMBRES[p] : 'Todos los equipos');
+    raiz.innerHTML = `<div class="cabecera"><div><h1>Mis opciones</h1><div class="sub">Agrega tus propias frases a las listas de selección (también con el botón "+ Opción" dentro de cada lista)</div></div></div>
+      <form class="card" id="nueva"><h2>Nueva opción</h2><div class="rejilla">
+        ${ui.selector('Lista *', 'lista', Object.entries(cat.LISTAS), 'fallas')}
+        <div id="para-caja">${ui.selector('Para qué equipos', 'para', [['', 'Todos los equipos'], ...grupos], '')}</div>
+        ${campo('Opción *', 'nombre', '', 'required maxlength="80"', 'ancho')}</div>
+        <div class="acciones"><button class="btn">Agregar</button></div></form>
+      ${Object.entries(cat.LISTAS).map(([clave, titulo]) => {
+        const propias = lista.filter((o) => o.lista === clave);
+        return `<section class="card"><h2>${esc(titulo)} <span class="sub">${propias.length} propia(s)</span></h2><div class="lista">${propias.map((o) => `<div class="fila" data-id="${esc(o.id)}"><div><b>${esc(o.nombre)}</b><div class="sub">${esc(nombreGrupo(o.para))}</div></div><button class="btn mini peligro" data-q aria-label="Quitar">✕</button></div>`).join('') || '<div class="vacio">Aún no agregas opciones propias aquí.</div>'}</div></section>`;
+      }).join('')}`;
+    const f = raiz.querySelector('#nueva');
+    const ajustar = () => { raiz.querySelector('#para-caja').style.display = cat.LISTAS_GLOBALES.includes(f.elements.lista.value) ? 'none' : ''; };
+    f.elements.lista.onchange = ajustar; ajustar();
+    f.onsubmit = async (ev) => {
+      ev.preventDefault();
+      if (!ui.valido(f)) return;
+      const v = ui.leer(f), nombre = String(v.nombre).trim();
+      if (lista.some((o) => o.lista === v.lista && String(o.nombre).toLowerCase() === nombre.toLowerCase() && (o.para || '') === (cat.LISTAS_GLOBALES.includes(v.lista) ? '' : v.para || ''))) return ui.aviso('Esa opción ya existe.', true);
+      await datos.guardarOpcion({ nombre, lista: v.lista, para: cat.LISTAS_GLOBALES.includes(v.lista) ? '' : v.para || '' });
+      ui.aviso('Opción agregada');
+      window.TSI.app.pintar(true);
+    };
+    raiz.onclick = async (ev) => {
+      const b = ev.target.closest('[data-q]');
+      if (!b) return;
+      const o = lista.find((x) => x.id === b.closest('[data-id]').dataset.id);
+      if (!(await ui.confirmar('Quitar opción', `Se quitará "${o.nombre}" de la lista. Los trabajos ya guardados no cambian.`, 'Quitar'))) return;
+      o.borrado = datos.ahora();
+      await datos.guardarOpcion(o);
+      window.TSI.app.pintar(true);
+    };
   };
 
   vistas.garantias = async (raiz) => {
@@ -390,7 +431,7 @@
     raiz.innerHTML = `<div class="cabecera"><div><h1>Ajustes</h1><div class="sub">Seguridad, sincronización, negocio y respaldo</div></div>
         <span class="chip" id="version" style="--c:var(--accent)"><i></i>Versión ${logica.VERSION.numero} · ${ui.fecha(logica.VERSION.fecha)}</span></div>
       <section class="card"><h2>Accesos</h2><div class="acciones">
-        <a class="btn sec" href="#/equipos">Equipos</a><a class="btn sec" href="#/clientes">Clientes</a><a class="btn sec" href="#/consultas">Consultas</a><a class="btn sec" href="#/gastos">Gastos</a><a class="btn sec" href="#/inventario">Inventario</a><a class="btn sec" href="#/servicios">Servicios</a><a class="btn sec" href="#/garantias">Garantías</a><a class="btn sec" href="#/estadisticas">Ventas y estadística</a></div></section>
+        <a class="btn sec" href="#/equipos">Equipos</a><a class="btn sec" href="#/clientes">Clientes</a><a class="btn sec" href="#/consultas">Consultas</a><a class="btn sec" href="#/gastos">Gastos</a><a class="btn sec" href="#/inventario">Inventario</a><a class="btn sec" href="#/servicios">Servicios</a><a class="btn sec" href="#/garantias">Garantías</a><a class="btn sec" href="#/opciones">Mis opciones</a><a class="btn sec" href="#/estadisticas">Ventas y estadística</a></div></section>
       <div id="t-seguridad"></div><div id="t-nube"></div>
       <section class="card"><h2>Respaldo y paso de datos entre PC y celular</h2>
         <p class="sub">El archivo va cifrado con AES-256. Al importarlo en otro dispositivo los datos se <b>unen</b>, no se reemplazan. Si olvidas la clave del respaldo no se puede recuperar.</p>
