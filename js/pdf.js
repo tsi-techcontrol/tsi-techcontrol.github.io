@@ -282,5 +282,41 @@
     return { blob: doc.output('blob'), nombre: `Etiqueta-${o.numero}.pdf` };
   }
 
-  window.TSI.pdf = { generar, reporteMensual, etiqueta };
+  /* Lista de precios de servicios (mano de obra) para compartir con los clientes. */
+  function listaPrecios(servicios, n) {
+    const { jsPDF } = window.jspdf;
+    const doc = new jsPDF({ unit: 'mm', format: 'letter' });
+    const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight();
+    for (let i = 0; i < 90; i++) {
+      doc.setFillColor(...[4, 26, 34].map((v, j) => Math.round(v + ([28, 40, 112][j] - v) * i / 89)));
+      doc.rect(W * i / 90, 0, W / 90 + 0.3, 28, 'F');
+    }
+    doc.setFillColor(...MENTA); doc.rect(0, 28, W, 1.2, 'F');
+    doc.setTextColor(255); doc.setFont('helvetica', 'bold'); doc.setFontSize(16); doc.text(limpio(n.nombre), M, 13);
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(limpio([n.telefono, n.correo, n.ciudad].filter(Boolean).join('  |  ')), M, 20);
+    doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.text('LISTA DE PRECIOS', W - M, 13, { align: 'right' });
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text('Actualizada ' + ui.fecha(datos.ahora()), W - M, 20, { align: 'right' });
+    const nombres = window.TSI.catalogo.GRUPO_NOMBRES;
+    const grupos = [['', 'Servicios para todos los equipos'], ...Object.entries(nombres)];
+    let y = 36;
+    for (const [g, titulo] of grupos) {
+      const filas = servicios.filter((s) => (s.para || '') === g).sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
+      if (!filas.length) continue;
+      if (y > H - 50) { doc.addPage(); y = 18; }
+      doc.setFillColor(...MENTA); doc.rect(M, y, 2.2, 5, 'F');
+      doc.setTextColor(...PETROLEO); doc.setFont('helvetica', 'bold'); doc.setFontSize(10.5); doc.text(limpio(titulo), M + 5, y + 4); y += 7;
+      doc.autoTable({ startY: y, margin: { left: M, right: M, bottom: 16 }, theme: 'grid', body: filas.map((s) => [limpio(s.nombre), ui.pesos(s.precio)]),
+        styles: { fontSize: 9, cellPadding: 2.2, lineColor: [198, 218, 230], lineWidth: 0.2, textColor: PETROLEO }, columnStyles: { 1: { halign: 'right', cellWidth: 36, fontStyle: 'bold' } } });
+      y = doc.lastAutoTable.finalY + 6;
+    }
+    if (y > H - 40) { doc.addPage(); y = 18; }
+    doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(...GRIS);
+    const nota = `Valores en pesos colombianos (COP), por mano de obra${n.ivaPorcentaje ? '; el IVA se cotiza aparte cuando aplica' : ''}. Los repuestos se cotizan según la referencia y la disponibilidad. El diagnóstico y el valor final se confirman antes de iniciar cualquier trabajo.`;
+    doc.text(doc.splitTextToSize(limpio(nota), W - 2 * M), M, y + 2);
+    const paginas = doc.getNumberOfPages();
+    for (let i = 1; i <= paginas; i++) { doc.setPage(i); doc.setFontSize(7); doc.text(limpio([n.nombre, n.direccion, n.ciudad].filter(Boolean).join(' · ')), M, H - 8); doc.text(`Página ${i} de ${paginas}`, W - M, H - 8, { align: 'right' }); }
+    return { blob: doc.output('blob'), nombre: 'Lista-de-precios.pdf' };
+  }
+
+  window.TSI.pdf = { generar, reporteMensual, etiqueta, listaPrecios };
 })();

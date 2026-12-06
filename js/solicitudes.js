@@ -17,8 +17,9 @@
       titulo: 'Formulario para el cliente', boton: 'Enviar por WhatsApp',
       cuerpo: `<p class="sub">El cliente llena sus datos y el equipo en su celular y te los manda por WhatsApp. Después los pegas aquí y se llena todo solo.</p>
         <div class="rejilla">${ui.campo('Nombre del cliente (opcional)', 'nombre')}${ui.campo('Celular del cliente', 'telefono', '', 'inputmode="tel"')}
-        <div class="ancho"><label>Enlace del formulario</label><input readonly value="${esc(url)}" onclick="this.select()"></div></div>
+        <div class="ancho"><label>Enlace del formulario</label><input readonly value="${esc(url)}" data-enlace></div></div>
         <p class="interno" style="margin-top:8px">Sin celular, se copia el mensaje para que lo pegues donde quieras.</p>`,
+      alAbrir: (form) => { const e = form.querySelector('[data-enlace]'); e.onclick = () => e.select(); },
       alGuardar: async (v) => {
         const msg = texto(String(v.nombre || '').trim().split(/\s+/)[0]);
         const wa = ui.enlaceWhatsApp(v.telefono, msg);

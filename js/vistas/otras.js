@@ -287,7 +287,7 @@
     const lista = await datos.servicios();
     const nombres = window.TSI.catalogo.GRUPO_NOMBRES;
     raiz.innerHTML = `<div class="cabecera"><div><h1>Servicios</h1><div class="sub">${lista.length} servicio(s) · para cotizar con un toque desde la orden</div></div>
-        <div class="acciones" style="margin:0"><button class="btn sec" id="sugeridos">Cargar sugeridos</button><button class="btn" id="nuevo">Servicio nuevo</button></div></div>
+        <div class="acciones" style="margin:0"><button class="btn sec" id="sugeridos">Cargar sugeridos y precios</button><button class="btn sec" id="lista-precios">Lista de precios (PDF)</button><button class="btn" id="nuevo">Servicio nuevo</button></div></div>
       <div class="filtros"><input type="search" id="buscar" placeholder="Buscar servicio…" aria-label="Buscar servicio"></div><div class="lista" id="resultado"></div>`;
     const pintar = () => {
       const q = raiz.querySelector('#buscar').value.toLowerCase();
@@ -307,7 +307,20 @@
       await datos.guardarServicio(x);
       repintar();
     };
-    raiz.querySelector('#sugeridos').onclick = async () => { const n = await datos.cargarServiciosSugeridos(); ui.aviso(n ? `Se agregaron ${n} servicios. Ponles tu precio.` : 'Ya tienes todos los sugeridos.'); repintar(); };
+    raiz.querySelector('#sugeridos').onclick = async () => {
+      if (!(await ui.confirmar('Cargar sugeridos y precios', 'Se agregan los servicios comunes que te falten y se les pone un precio de referencia de mano de obra SOLO si aún no tienen precio. Son un punto de partida, no precios de mercado: revísalos y ajústalos a lo que cobras. Los precios que ya pusiste no se tocan.', 'Cargar'))) return;
+      const r = await datos.cargarServiciosSugeridos(true);
+      ui.aviso(r.nuevos || r.conPrecio ? `Listo: ${r.nuevos} servicio(s) nuevos y ${r.conPrecio} precio(s) de referencia. Ajústalos a tu mercado.` : 'Ya tienes todos los sugeridos con precio.');
+      repintar();
+    };
+    raiz.querySelector('#lista-precios').onclick = async () => {
+      const conPrecio = lista.filter((x) => Number(x.precio) > 0);
+      if (!conPrecio.length) return ui.aviso('Primero ponle precio a tus servicios.', true);
+      const { blob, nombre } = window.TSI.pdf.listaPrecios(conPrecio, await datos.negocio());
+      const archivo = new File([blob], nombre, { type: 'application/pdf' });
+      if (navigator.canShare && navigator.canShare({ files: [archivo] })) { try { await navigator.share({ files: [archivo], title: nombre }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+      ui.descargar(blob, nombre); ui.aviso('Lista de precios descargada');
+    };
     raiz.querySelector('#nuevo').onclick = () => formServicio({}, repintar);
     raiz.querySelector('#buscar').oninput = pintar;
     pintar();

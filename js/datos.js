@@ -84,26 +84,29 @@
      "clase" es el tipo de concepto de la orden; "para" es un grupo de equipos ("" = todos). */
   const servicios = async () => vivos(await db.todos('clientes')).filter((c) => c.tipo === 'servicio').sort((a, b) => String(a.nombre).localeCompare(String(b.nombre), 'es'));
   const guardarServicio = (s) => guardarCliente(Object.assign(s, { tipo: 'servicio' }));
+  /* [nombre, tipo de concepto, grupo de equipos, precio de referencia de mano de obra en COP]. Son un punto de partida, no precios de mercado: cada taller los ajusta. */
   const SERVICIOS_SUGERIDOS = [
-    ['Diagnóstico técnico', 'diagnostico', ''], ['Visita técnica / servicio en sitio', 'mano', ''], ['Transporte o domicilio', 'otro', ''],
-    ['Mantenimiento preventivo y limpieza', 'mano', 'computador'], ['Cambio de pasta térmica', 'mano', 'computador'], ['Formateo e instalación de sistema', 'mano', 'computador'],
-    ['Instalación de programas', 'mano', 'computador'], ['Eliminación de virus', 'mano', 'computador'], ['Respaldo de información', 'mano', 'computador'],
-    ['Mano de obra: cambio de pantalla', 'mano', 'computador'], ['Mano de obra: cambio de teclado', 'mano', 'computador'], ['Instalación de SSD o memoria RAM', 'mano', 'computador'],
-    ['Cambio de pantalla (mano de obra)', 'mano', 'movil'], ['Cambio de batería (mano de obra)', 'mano', 'movil'], ['Cambio de pin de carga', 'mano', 'movil'], ['Limpieza por humedad', 'mano', 'movil'],
-    ['Limpieza de cabezal de impresión', 'mano', 'impresora'], ['Mantenimiento general de impresora', 'mano', 'impresora'], ['Configuración de impresora en red', 'mano', 'impresora'],
-    ['Cambio de fuente (mano de obra)', 'mano', 'pantalla'], ['Cambio de tiras LED (mano de obra)', 'mano', 'pantalla'],
-    ['Instalación de cámara', 'mano', 'seguridad'], ['Configuración de DVR/NVR y acceso remoto', 'mano', 'seguridad'], ['Mantenimiento de cámaras', 'mano', 'seguridad'],
-    ['Configuración de router', 'mano', 'red'], ['Optimización de Wi-Fi', 'mano', 'red']
+    ['Diagnóstico técnico', 'diagnostico', '', 30000], ['Visita técnica / servicio en sitio', 'mano', '', 50000], ['Transporte o domicilio', 'otro', '', 15000],
+    ['Mantenimiento preventivo y limpieza', 'mano', 'computador', 60000], ['Cambio de pasta térmica', 'mano', 'computador', 40000], ['Formateo e instalación de sistema', 'mano', 'computador', 70000],
+    ['Instalación de programas', 'mano', 'computador', 30000], ['Eliminación de virus', 'mano', 'computador', 50000], ['Respaldo de información', 'mano', 'computador', 40000],
+    ['Mano de obra: cambio de pantalla', 'mano', 'computador', 50000], ['Mano de obra: cambio de teclado', 'mano', 'computador', 40000], ['Instalación de SSD o memoria RAM', 'mano', 'computador', 40000],
+    ['Cambio de pantalla (mano de obra)', 'mano', 'movil', 50000], ['Cambio de batería (mano de obra)', 'mano', 'movil', 30000], ['Cambio de pin de carga', 'mano', 'movil', 60000], ['Limpieza por humedad', 'mano', 'movil', 60000],
+    ['Limpieza de cabezal de impresión', 'mano', 'impresora', 50000], ['Mantenimiento general de impresora', 'mano', 'impresora', 60000], ['Configuración de impresora en red', 'mano', 'impresora', 40000],
+    ['Cambio de fuente (mano de obra)', 'mano', 'pantalla', 60000], ['Cambio de tiras LED (mano de obra)', 'mano', 'pantalla', 120000],
+    ['Instalación de cámara', 'mano', 'seguridad', 80000], ['Configuración de DVR/NVR y acceso remoto', 'mano', 'seguridad', 100000], ['Mantenimiento de cámaras', 'mano', 'seguridad', 60000],
+    ['Configuración de router', 'mano', 'red', 50000], ['Optimización de Wi-Fi', 'mano', 'red', 50000]
   ];
-  async function cargarServiciosSugeridos() {
-    const ya = new Set((await servicios()).map((s) => String(s.nombre).toLowerCase()));
-    let n = 0;
-    for (const [nombre, clase, para] of SERVICIOS_SUGERIDOS) {
-      if (ya.has(nombre.toLowerCase())) continue;
-      await guardarServicio({ nombre, clase, para, precio: 0, costo: 0 });
-      n++;
+  /* Con precios = true también pone el precio de referencia a los servicios que aún no tienen precio (nunca cambia uno ya puesto). */
+  async function cargarServiciosSugeridos(precios = false) {
+    const actuales = await servicios();
+    const porNombre = new Map(actuales.map((s) => [String(s.nombre).toLowerCase(), s]));
+    let nuevos = 0, conPrecio = 0;
+    for (const [nombre, clase, para, ref] of SERVICIOS_SUGERIDOS) {
+      const ya = porNombre.get(nombre.toLowerCase());
+      if (!ya) { await guardarServicio({ nombre, clase, para, precio: precios ? ref : 0, costo: 0 }); nuevos++; if (precios) conPrecio++; }
+      else if (precios && !Number(ya.precio)) { ya.precio = ref; await guardarServicio(ya); conPrecio++; }
     }
-    return n;
+    return { nuevos, conPrecio };
   }
   const guardarGasto = (g) => guardarCliente(Object.assign(g, { tipo: 'gasto', nombre: g.concepto || 'Gasto' }));
   /* Opciones propias de las listas de selección: "lista" dice cuál (fallas, hallazgos...) y "para" el grupo de equipos ("" = todos). */
